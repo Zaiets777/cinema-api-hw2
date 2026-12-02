@@ -1,0 +1,332 @@
+@baseUrl = http://localhost:3000
+@nonExistentId = 00000000-0000-4000-8000-000000000000
+
+### ==========================================
+### 1. FILMS
+### ==========================================
+
+### Створити фільм (201)
+# @name createFilm
+POST {{baseUrl}}/films
+Content-Type: application/json
+
+{
+  "title": "Початок",
+  "durationMinutes": 148,
+  "releaseYear": 2010
+}
+
+###
+@filmId = {{createFilm.response.body.id}}
+
+### Створити фільм для подальшого видалення (201)
+# @name createFilmToDelete
+POST {{baseUrl}}/films
+Content-Type: application/json
+
+{
+  "title": "Тимчасовий фільм",
+  "durationMinutes": 90,
+  "releaseYear": 2020
+}
+
+###
+@filmToDeleteId = {{createFilmToDelete.response.body.id}}
+
+### Помилка 400: невалідні дані фільму
+POST {{baseUrl}}/films
+Content-Type: application/json
+
+{
+  "title": "",
+  "durationMinutes": -10,
+  "releaseYear": "not-a-year"
+}
+
+### Отримати всі фільми (200)
+GET {{baseUrl}}/films
+
+### Отримати фільм за ID (200)
+GET {{baseUrl}}/films/{{filmId}}
+
+### Помилка 404: фільм не знайдено
+GET {{baseUrl}}/films/{{nonExistentId}}
+
+### Оновити фільм (200)
+PATCH {{baseUrl}}/films/{{filmId}}
+Content-Type: application/json
+
+{
+  "title": "Початок (Inception)"
+}
+
+### Помилка 400: невалідні дані при оновленні фільму
+PATCH {{baseUrl}}/films/{{filmId}}
+Content-Type: application/json
+
+{
+  "durationMinutes": -5
+}
+
+### Помилка 404: оновлення неіснуючого фільму
+PATCH {{baseUrl}}/films/{{nonExistentId}}
+Content-Type: application/json
+
+{
+  "title": "Неіснуючий"
+}
+
+### Видалити фільм без сеансів (204)
+DELETE {{baseUrl}}/films/{{filmToDeleteId}}
+
+### Помилка 404: видалення неіснуючого фільму
+DELETE {{baseUrl}}/films/{{nonExistentId}}
+
+### ==========================================
+### 2. HALLS
+### ==========================================
+
+### Створити зал (201)
+# @name createHall
+POST {{baseUrl}}/halls
+Content-Type: application/json
+
+{
+  "name": "Зал 3 (Dolby Atmos)",
+  "rows": 5,
+  "seatsPerRow": 6
+}
+
+###
+@hallId = {{createHall.response.body.id}}
+
+### Створити зал для подальшого видалення (201)
+# @name createHallToDelete
+POST {{baseUrl}}/halls
+Content-Type: application/json
+
+{
+  "name": "Тимчасовий зал",
+  "rows": 3,
+  "seatsPerRow": 4
+}
+
+###
+@hallToDeleteId = {{createHallToDelete.response.body.id}}
+
+### Помилка 409: дублікат назви залу
+POST {{baseUrl}}/halls
+Content-Type: application/json
+
+{
+  "name": "Зал 3 (Dolby Atmos)",
+  "rows": 5,
+  "seatsPerRow": 6
+}
+
+### Помилка 400: невалідні дані залу
+POST {{baseUrl}}/halls
+Content-Type: application/json
+
+{
+  "name": "",
+  "rows": 0,
+  "seatsPerRow": -2
+}
+
+### Отримати всі зали (200)
+GET {{baseUrl}}/halls
+
+### Отримати зал за ID (200)
+GET {{baseUrl}}/halls/{{hallId}}
+
+### Помилка 404: зал не знайдено
+GET {{baseUrl}}/halls/{{nonExistentId}}
+
+### Видалити зал без сеансів (204)
+DELETE {{baseUrl}}/halls/{{hallToDeleteId}}
+
+### Помилка 404: видалення неіснуючого залу
+DELETE {{baseUrl}}/halls/{{nonExistentId}}
+
+### ==========================================
+### 3. SHOWINGS
+### ==========================================
+
+### Створити сеанс (201)
+# @name createShowing
+POST {{baseUrl}}/showings
+Content-Type: application/json
+
+{
+  "filmId": "{{filmId}}",
+  "hallId": "{{hallId}}",
+  "startsAt": "2026-12-20T18:30:00.000Z",
+  "price": 15000
+}
+
+###
+@showingId = {{createShowing.response.body.id}}
+
+### Помилка 404: сеанс із неіснуючим фільмом
+POST {{baseUrl}}/showings
+Content-Type: application/json
+
+{
+  "filmId": "{{nonExistentId}}",
+  "hallId": "{{hallId}}",
+  "startsAt": "2026-12-20T18:30:00.000Z",
+  "price": 15000
+}
+
+### Помилка 404: сеанс із неіснуючим залом
+POST {{baseUrl}}/showings
+Content-Type: application/json
+
+{
+  "filmId": "{{filmId}}",
+  "hallId": "{{nonExistentId}}",
+  "startsAt": "2026-12-20T18:30:00.000Z",
+  "price": 15000
+}
+
+### Помилка 400: невалідна ціна сеансу
+POST {{baseUrl}}/showings
+Content-Type: application/json
+
+{
+  "filmId": "{{filmId}}",
+  "hallId": "{{hallId}}",
+  "startsAt": "2026-12-20T18:30:00.000Z",
+  "price": -100
+}
+
+### Помилка 400: невалідний формат startsAt
+POST {{baseUrl}}/showings
+Content-Type: application/json
+
+{
+  "filmId": "{{filmId}}",
+  "hallId": "{{hallId}}",
+  "startsAt": "invalid-date",
+  "price": 15000
+}
+
+### Помилка 409: видалення фільму, на який є сеанс
+DELETE {{baseUrl}}/films/{{filmId}}
+
+### Помилка 409: видалення залу, на який є сеанс
+DELETE {{baseUrl}}/halls/{{hallId}}
+
+### Отримати всі сеанси без фільтрів (200)
+GET {{baseUrl}}/showings
+
+### Отримати сеанси з фільтрами, пагінацією та сортуванням (200)
+GET {{baseUrl}}/showings?filmId={{filmId}}&date=2026-12-20&page=1&limit=10&sort=desc
+
+### Помилка 400: невалідна дата в query
+GET {{baseUrl}}/showings?date=20-12-2026
+
+### Помилка 400: невалідний page (0)
+GET {{baseUrl}}/showings?page=0
+
+### Помилка 400: невалідний limit (> 100)
+GET {{baseUrl}}/showings?limit=150
+
+### Помилка 400: невалідний sort
+GET {{baseUrl}}/showings?sort=random
+
+### Отримати сеанс за ID (200)
+GET {{baseUrl}}/showings/{{showingId}}
+
+### Помилка 404: сеанс не знайдено
+GET {{baseUrl}}/showings/{{nonExistentId}}
+
+### Отримати карту місць сеансу (200)
+GET {{baseUrl}}/showings/{{showingId}}/seats
+
+### Помилка 404: карта місць неіснуючого сеансу
+GET {{baseUrl}}/showings/{{nonExistentId}}/seats
+
+### ==========================================
+### 4. BOOKINGS
+### ==========================================
+
+### Створити бронювання на 2 місця в транзакції (201)
+# @name createBooking
+POST {{baseUrl}}/showings/{{showingId}}/bookings
+Content-Type: application/json
+
+{
+  "seats": [
+    { "row": 1, "seat": 1 },
+    { "row": 1, "seat": 2 }
+  ]
+}
+
+###
+@bookingId = {{createBooking.response.body.id}}
+
+### Помилка 409: одне з місць уже зайняте (відкат транзакції, 1:3 не збережеться)
+POST {{baseUrl}}/showings/{{showingId}}/bookings
+Content-Type: application/json
+
+{
+  "seats": [
+    { "row": 1, "seat": 3 },
+    { "row": 1, "seat": 2 }
+  ]
+}
+
+### Перевірити, що місце 1:3 лишилося вільним після відкату транзакції (200)
+GET {{baseUrl}}/showings/{{showingId}}/seats
+
+### Помилка 400: порожній масив місць
+POST {{baseUrl}}/showings/{{showingId}}/bookings
+Content-Type: application/json
+
+{
+  "seats": []
+}
+
+### Помилка 400: місце без поля seat
+POST {{baseUrl}}/showings/{{showingId}}/bookings
+Content-Type: application/json
+
+{
+  "seats": [
+    { "row": 2 }
+  ]
+}
+
+### Помилка 400: місце виходить за межі залу
+POST {{baseUrl}}/showings/{{showingId}}/bookings
+Content-Type: application/json
+
+{
+  "seats": [
+    { "row": 99, "seat": 99 }
+  ]
+}
+
+### Помилка 404: бронювання на неіснуючий сеанс
+POST {{baseUrl}}/showings/{{nonExistentId}}/bookings
+Content-Type: application/json
+
+{
+  "seats": [
+    { "row": 1, "seat": 1 }
+  ]
+}
+
+### Отримати всі бронювання (200)
+GET {{baseUrl}}/bookings
+
+### Отримати бронювання конкретного сеансу (200)
+GET {{baseUrl}}/showings/{{showingId}}/bookings
+
+### Видалити бронювання та звільнити місця (204)
+DELETE {{baseUrl}}/bookings/{{bookingId}}
+
+### Помилка 404: видалення неіснуючого бронювання
+DELETE {{baseUrl}}/bookings/{{nonExistentId}}
